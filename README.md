@@ -116,12 +116,11 @@ Accesibilidad:
 
 - Copia `.env.example` a `.env` y rellena los valores requeridos.
 - `.env` está ignorado por Git para evitar subir credenciales.
-- Variables usadas por el endpoint de contacto (SMTP):
-  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`
-  - `CONTACT_TO`, `SMTP_FROM`, `SMTP_FROM_NAME`
-  - `SMTP_AUTH_METHOD` (LOGIN, PLAIN, etc.)
-  - `SMTP_TLS_REJECT_UNAUTHORIZED` (true/false)
-  - `SMTP_FAMILY` (4 o 6)
+- El endpoint de contacto usa Resend mediante HTTP:
+  - `RESEND_API_KEY`: clave secreta de Resend.
+  - `RESEND_FROM`: remitente verificado (por defecto `onboarding@resend.dev`).
+  - `CONTACT_TO`: uno o varios buzones separados por comas.
+  - `EMAIL_DRY_RUN=true`: valida el formulario sin enviar correo.
 
 ## Build y Deploy
 
@@ -130,13 +129,10 @@ Accesibilidad:
 - Preview: `pnpm preview`
 - Adaptador: `@astrojs/cloudflare` para funciones/SSR (requerido por `src/pages/api/contact.ts`).
 
-### Envío de correo (Resend recomendado)
-- Este proyecto usa Resend (API HTTP) en `src/pages/api/contact.ts`.
-- Variables:
-  - `RESEND_API_KEY`: clave del API (secreta).
-  - `RESEND_FROM`: remitente (por defecto `onboarding@resend.dev`).
-  - `CONTACT_TO`: destino donde se reciben los mensajes.
-- Ventajas: compatible con Cloudflare Workers, sin dependencias de sockets SMTP.
+### Envío de correo (Resend)
+- `src/pages/api/contact.ts` valida y sanitiza JSON o FormData antes de llamar a la API HTTP de Resend.
+- El modo `EMAIL_DRY_RUN=true` permite probar validaciones sin consumir el proveedor.
+- Resend es compatible con Cloudflare Workers porque no requiere sockets SMTP.
 
 ### Cloudflare Pages
 - Framework preset: Astro
@@ -145,14 +141,14 @@ Accesibilidad:
 - Node Version: `20`
 - Node Version: `20` (o superior)
 - Pages Functions habilitadas.
-- Variables de entorno: configurar `RESEND_API_KEY`, `RESEND_FROM`, `CONTACT_TO` en Pages > Settings > Environment Variables.
 - Variables de entorno (en Pages > Settings > Environment Variables):
   - `PNPM_VERSION`: `11` (o la versión correspondiente instalada)
   - `RESEND_API_KEY`: clave secreta de API de Resend
   - `RESEND_FROM`: remitente verificado
   - `CONTACT_TO`: buzón receptor de mensajes
+  - `EMAIL_DRY_RUN`: `false` en producción
 
-Nota: Cloudflare Workers no soporta conexiones SMTP directas. Para producción, considera usar un proveedor con API HTTP (Resend, SendGrid, Mailgun) en lugar de `nodemailer`.
+Nota: Cloudflare Workers no soporta conexiones SMTP directas. No uses `nodemailer` en el flujo de producción.
 
 ## Seguridad
 
@@ -160,4 +156,4 @@ Nota: Cloudflare Workers no soporta conexiones SMTP directas. Para producción, 
 - El endpoint de contacto incluye validación/sanitización de inputs y limita logs sensibles.
 - No exponer credenciales en logs, commits o en el cliente.
 - Recomendada protección anti‑spam con Cloudflare Turnstile en el formulario.
-- Rotar contraseñas SMTP y usar cuentas de servicio.
+- Mantener las claves de Resend sólo en variables de entorno y rotarlas cuando sea necesario.

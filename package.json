@@ -10,11 +10,15 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^12.6.9",
-    "@astrojs/sitemap": "^3.6.0",
-    "@tailwindcss/vite": "^4.1.13",
-    "astro": "^5.13.7",
-    "nodemailer": "^7.0.6",
-    "tailwindcss": "^4.1.13"
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^6.0.3"
   }
 }

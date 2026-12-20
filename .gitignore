@@ -21,6 +21,9 @@ pnpm-debug.log*
 .env.production
 .dev.vars
 
+# Cloudflare build output & local state (Astro 6+ adapter)
+.cloudflare/
+
 # Cloudflare Wrangler state
 .wrangler/
 

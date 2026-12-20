@@ -7,7 +7,8 @@ import sitemap from '@astrojs/sitemap';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://salarcontech.co',
-  adapter: cloudflare(),
+  // Imágenes optimizadas en build (sharp); no requiere binding IMAGES en runtime.
+  adapter: cloudflare({ imageService: 'compile' }),
   integrations: [sitemap()],
   vite: {
     plugins: [tailwindcss()],

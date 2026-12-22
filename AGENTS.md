@@ -1,100 +1,62 @@
 # AGENTS.md
 
-Guía de directrices, estándares y restricciones para agentes de IA que operen en este repositorio.
+Guía operativa para agentes y colaboradores que trabajan en Salarcon Tech Solutions.
 
----
+## Contexto del proyecto
 
-## 1. Visión General del Proyecto
+- Astro 5 con TypeScript y salida `static`; las rutas que necesitan servidor declaran `export const prerender = false`.
+- Adaptador `@astrojs/cloudflare` para Cloudflare Pages/Workers.
+- Tailwind CSS 4 integrado mediante `@tailwindcss/vite`.
+- La interfaz principal vive en `src/pages/index.astro` y compone componentes Astro reutilizables.
+- El formulario de contacto usa `src/pages/api/contact.ts` y la API HTTP de Resend.
 
-- **Nombre:** Salarcon Tech Solutions (Frontend & API)
-- **Framework:** Astro 5 (`^5.x`) con modo híbrido (`output: "static"` con rutas API SSR seleccionadas via `export const prerender = false;`).
-- **Adaptador:** `@astrojs/cloudflare` para despliegue en Cloudflare Pages / Workers.
-- **Estilos:** TailwindCSS 4 (`@tailwindcss/vite` + `@import "tailwindcss"` en CSS).
-- **Entorno de ejecución en producción:** Cloudflare Pages Functions (V8 runtime / workerd).
+La arquitectura y el flujo de datos están documentados en [`DESIGN.md`](./DESIGN.md). El estado temporal del trabajo se mantiene en [`MEMORY.md`](./MEMORY.md).
 
----
+## Herramientas y comandos
 
-## 2. Gestor de Paquetes y Herramientas (ESTRICTO: pnpm)
-
-- **Gestor único obligatorio:** **`pnpm`** (versión `11.x` o superior).
-- **Prohibido:** NUNCA ejecutes `npm`, `npx` ni `yarn`. NUNCA generes ni commitees `package-lock.json` o `yarn.lock`.
-- **Comandos estándar:**
-  - Instalar dependencias: `pnpm install`
-  - Agregar dependencias: `pnpm add <paquete>` (o `pnpm add -D <paquete>`)
-  - Servidor de desarrollo: `pnpm dev`
-  - Compilación: `pnpm build`
-  - Vista previa: `pnpm preview`
-  - Diagnóstico Astro: `pnpm astro check`
-- **Configuración de pnpm:**
-  - La directiva `allowBuilds` para binarios nativos (`@tailwindcss/oxide`, `esbuild`, `sharp`, `workerd`) se gestiona en [`pnpm-workspace.yaml`](file:///c:/Development/Astro/salarcon_tech_solutions/pnpm-workspace.yaml). No agregues bloques `"pnpm"` dentro de `package.json`.
-
----
-
-## 3. Estructura y Componentes Clave
+Usa exclusivamente `pnpm` (11.x o superior). No uses `npm`, `npx` ni `yarn`, y no generes `package-lock.json` o `yarn.lock`.
 
 ```text
-/
-├── public/                 # Assets estáticos (fuentes TTF, logos, favicon)
-├── src/
-│   ├── components/         # Componentes modulares Astro (.astro)
-│   ├── layouts/            # Layouts principales (main.layout.astro)
-│   ├── pages/              # Páginas y rutas de la aplicación
-│   │   ├── api/            # Endpoints SSR (contact.ts)
-│   │   └── index.astro     # Landing principal
-│   └── styles/
-│       └── global.css      # Definición de Tailwind v4 (@theme, tipografías, animaciones)
-├── .vscode/settings.json   # Configuración de editor ("npm.packageManager": "pnpm")
-├── pnpm-workspace.yaml     # Configuración de allowBuilds de pnpm 11+
-├── pnpm-lock.yaml          # Lockfile de dependencias del proyecto
-├── package.json
-└── astro.config.mjs        # Configuración de Astro, Cloudflare y Tailwind
+pnpm install       # instalar dependencias
+pnpm dev           # desarrollo local en http://localhost:4321
+pnpm build         # compilación de producción
+pnpm preview       # vista previa del build
+pnpm astro check   # requiere @astrojs/check y typescript instalados
 ```
 
----
+La configuración de scripts nativos permitidos está en `pnpm-workspace.yaml`; no añadas un bloque `pnpm` a `package.json`.
 
-## 4. Convenciones de Código y Estilos
+## Convenciones de implementación
 
-### Astro y TypeScript
-- Usa TypeScript estricto. Mantén compatibilidad con `tsconfig.json`.
-- En componentes `.astro`, separa claramente el frontmatter (`---`) de la plantilla HTML.
-- Componentes modulares, reutilizables y con accesibilidad semántica (`<header>`, `<main>`, `<section>`, `<footer>`).
+- Mantén TypeScript estricto y separa el frontmatter del marcado en cada archivo `.astro`.
+- Prefiere componentes pequeños, HTML semántico y controles accesibles.
+- Tailwind se configura en `src/styles/global.css`; no añadas `tailwind.config.js`.
+- Reutiliza la paleta y las familias `.work-sans` y `.geist-mono` definidas en `global.css`.
+- Para animaciones de scroll usa `[data-reveal]` con `animate-in`, `anim-up`, `anim-down`, `anim-zoom` y delays existentes.
+- Respeta `prefers-reduced-motion: reduce` y conserva el fallback cuando `IntersectionObserver` no está disponible.
 
-### TailwindCSS 4
-- Tailwind 4 no utiliza `tailwind.config.js`. La configuración y paleta personalizada se define en [`src/styles/global.css`](file:///c:/Development/Astro/salarcon_tech_solutions/src/styles/global.css) usando `@theme`.
-- Paleta extendida del proyecto: `green-500`, `salmon-500`, `blue-500`, `dark-500`, `white-500`.
-- Tipografías: `Work Sans` (clase `.work-sans`) y `Geist Mono` (clase `.geist-mono`).
-- Mobile-first: aplica diseño responsivo progresivo (`sm:`, `md:`, `lg:`).
+## API de contacto y Cloudflare
 
-### Animaciones y Accesibilidad
-- Animaciones de revelado por scroll: usa el atributo `data-reveal` junto a clases utilitarias (`animate-in`, `anim-up`, `delay-150`, etc.).
-- Respeta siempre la preferencia de movimiento reducido: `@media (prefers-reduced-motion: reduce)`.
+- Toda ruta bajo `src/pages/api/` debe declarar `export const prerender = false`.
+- Cloudflare Workers no ofrece sockets TCP directos; no introduzcas SMTP o `nodemailer` en el flujo de producción.
+- El endpoint acepta JSON y FormData, valida nombre, correo, teléfono, servicio y mensaje, y elimina HTML y caracteres de control.
+- Variables usadas por la implementación actual:
+  - `RESEND_API_KEY` (secreta y obligatoria salvo modo de prueba).
+  - `RESEND_FROM` (remitente verificado; por defecto `onboarding@resend.dev`).
+  - `CONTACT_TO` (uno o varios destinos separados por comas).
+  - `EMAIL_DRY_RUN=true` para validar sin enviar correo.
+- Nunca expongas estas variables en el cliente ni en logs. No registres el contenido completo del mensaje en producción.
 
----
+## Archivos protegidos
 
-## 5. Endpoints de API y Limitaciones de Cloudflare
+No modifiques ni versionices `.env`, `.env.*`, `.wrangler/`, `.astro/`, `dist/`, `.pnpm-store/`, `node_modules/` ni claves `*.pem`, `*.key`, `*.crt`.
 
-- **Rutas SSR:** Cualquier endpoint en `src/pages/api/` debe exportar `export const prerender = false;`.
-- **Restricción de runtime:** Cloudflare Pages Functions corre en el runtime `workerd` (V8), **no** soporta sockets TCP directos para librerías como `nodemailer` en producción.
-- **Envío de correos:** El endpoint de contacto utiliza la **API HTTP de Resend**.
-  - Variables requeridas: `RESEND_API_KEY`, `RESEND_FROM`, `CONTACT_TO`.
-  - Sanitiza y valida siempre las entradas del usuario (validación de correo, bloqueo de inyecciones y caracteres de control).
+## Verificación y cambios
 
----
+Antes de cerrar una tarea que cambie código o dependencias:
 
-## 6. Seguridad y Archivos Protegidos
-
-- **Prohibido modificar o versionar:**
-  - `.env`, `.env.*` (las credenciales y tokens nunca se commitean).
-  - `.wrangler/`, `.astro/`, `dist/`, `.pnpm-store/`, `node_modules/`.
-  - Claves criptográficas o certificados (`*.pem`, `*.key`, `*.crt`).
-- Nunca expongas secretos ni claves de API en el cliente (`client:only`, scripts embebidos en el DOM o respuestas públicas de endpoints).
-
----
-
-## 7. Flujo de Trabajo y Verificación
-
-Antes de dar por completada cualquier tarea que modifique código o dependencias:
-1. Asegúrate de compilar el proyecto con `pnpm build` sin errores.
-2. Si agregas dependencias nuevas, hazlo con `pnpm add <pkg>` y verifica que no queden scripts bloqueados por `pnpm`.
-3. Mantén mensajes de Git siguiendo la convención de **Conventional Commits** (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`).
-
+1. Ejecuta `pnpm build`.
+2. Ejecuta `pnpm astro check` cuando `@astrojs/check` y `typescript` estén instalados; si faltan, documenta la limitación.
+3. Si agregas dependencias, usa `pnpm add` y revisa `pnpm-lock.yaml`.
+4. Usa mensajes Conventional Commits (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`).
+5. Actualiza [`MEMORY.md`](./MEMORY.md) sólo con cambios, avances o pendientes vigentes; elimina información ya superada para mantenerlo breve.

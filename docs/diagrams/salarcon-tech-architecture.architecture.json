@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura y Despliegue - Salarcon Tech Solutions",
+    "output": "salarcon-tech-architecture.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "deployment-flow",
+        "label": "Flujo de despliegue",
+        "focus": ["developer", "github", "cf_build", "cf_cdn", "cf_worker"],
+        "note": "Ciclo continuo desde el commit en Git hasta la compilación de estáticos y funciones en Cloudflare Pages."
+      },
+      {
+        "id": "public-traffic",
+        "label": "Navegación web estática",
+        "focus": ["visitor", "cf_edge", "cf_cdn"],
+        "note": "Entrega ultrarrápida de HTML, estilos Tailwind 4 y assets desde el Edge CDN de Cloudflare."
+      },
+      {
+        "id": "contact-api",
+        "label": "Procesamiento de contacto SSR",
+        "focus": ["visitor", "cf_edge", "cf_worker", "resend", "admin_mailbox"],
+        "note": "Endpoint SSR serverless en Cloudflare Pages Functions y despacho transaccional de correos con Resend."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "developer",
+      "type": "external",
+      "label": "Desarrollador",
+      "sublabel": "Git CLI / VS Code",
+      "pos": [50, 80],
+      "size": [130, 60]
+    },
+    {
+      "id": "github",
+      "type": "cloud",
+      "brand": "github",
+      "label": "GitHub Repo",
+      "sublabel": "develop / main",
+      "pos": [260, 80],
+      "size": [140, 60]
+    },
+    {
+      "id": "cf_build",
+      "type": "backend",
+      "brand": "cloudflare",
+      "label": "Pages Build CI/CD",
+      "sublabel": "pnpm build (Node 20)",
+      "pos": [510, 80],
+      "size": [150, 60],
+      "tag": "Astro 5 + Vite"
+    },
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Usuario / Navegador",
+      "sublabel": "HTTPS Client",
+      "pos": [50, 280],
+      "size": [130, 60]
+    },
+    {
+      "id": "cf_edge",
+      "type": "security",
+      "brand": "cloudflare",
+      "label": "Cloudflare Edge",
+      "sublabel": "DNS + SSL + WAF",
+      "pos": [260, 280],
+      "size": [140, 60],
+      "tag": "salarcontech.co"
+    },
+    {
+      "id": "cf_cdn",
+      "type": "cloud",
+      "brand": "cloudflare",
+      "label": "Pages Static Cache",
+      "sublabel": "HTML, CSS, JS, Assets",
+      "pos": [510, 280],
+      "size": [150, 60]
+    },
+    {
+      "id": "cf_worker",
+      "type": "backend",
+      "brand": "cloudflare",
+      "label": "SSR Edge Function",
+      "sublabel": "POST /api/contact",
+      "pos": [750, 280],
+      "size": [150, 60],
+      "tag": "workerd runtime"
+    },
+    {
+      "id": "resend",
+      "type": "external",
+      "label": "Resend API",
+      "sublabel": "api.resend.com",
+      "pos": [980, 280],
+      "size": [140, 60]
+    },
+    {
+      "id": "admin_mailbox",
+      "type": "external",
+      "label": "Buzón Administrador",
+      "sublabel": "CONTACT_TO Email",
+      "pos": [980, 80],
+      "size": [140, 60]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Cloudflare Global Network (Pages & Workers)",
+      "wraps": ["cf_build", "cf_edge", "cf_cdn", "cf_worker"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "dev-to-github",
+      "from": "developer",
+      "to": "github",
+      "label": "git push"
+    },
+    {
+      "id": "github-to-build",
+      "from": "github",
+      "to": "cf_build",
+      "label": "webhook deploy"
+    },
+    {
+      "id": "build-to-cdn",
+      "from": "cf_build",
+      "to": "cf_cdn",
+      "label": "artefactos",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 24
+    },
+    {
+      "id": "build-to-worker",
+      "from": "cf_build",
+      "to": "cf_worker",
+      "label": "_worker.js",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "visitor-to-edge",
+      "from": "visitor",
+      "to": "cf_edge",
+      "label": "HTTPS :443",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-to-cdn",
+      "from": "cf_edge",
+      "to": "cf_cdn",
+      "label": "HTML/assets"
+    },
+    {
+      "id": "edge-to-worker",
+      "from": "cf_edge",
+      "to": "cf_worker",
+      "label": "POST /api/contact",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "id": "worker-to-resend",
+      "from": "cf_worker",
+      "to": "resend",
+      "label": "HTTPS fetch"
+    },
+    {
+      "id": "resend-to-admin",
+      "from": "resend",
+      "to": "admin_mailbox",
+      "label": "entrega email",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Despliegue Continuo (CI/CD)",
+      "items": [
+        "Integración Git automática en ramas develop y main",
+        "Pipeline de compilación con Node 20 y pnpm 11+",
+        "Generación estática híbrida con Astro 5 y TailwindCSS 4"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Edge CDN y Serverless SSR",
+      "items": [
+        "Terminación SSL y protección DNS en Cloudflare Edge",
+        "Páginas HTML y assets cacheados a nivel global con latencia mínima",
+        "Endpoint POST /api/contact ejecutado bajo demanda en workerd (V8)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Seguridad y Notificaciones",
+      "items": [
+        "Despacho de correos vía Resend API HTTP (sin sockets TCP directos)",
+        "Variables de entorno protegidas (RESEND_API_KEY, CONTACT_TO)",
+        "Sanitización de entradas en servidor para evitar inyecciones"
+      ]
+    }
+  ]
+}
+

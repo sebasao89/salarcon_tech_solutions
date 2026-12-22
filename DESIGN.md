@@ -16,11 +16,13 @@ src/
 public/                         # logos, favicon, fuentes y robots.txt
 ```
 
-`astro.config.mjs` conecta Tailwind Vite, sitemap y el adaptador Cloudflare. `tsconfig.json` extiende la configuración estricta de Astro.
+`astro.config.mjs` conecta Tailwind Vite, sitemap y el adaptador Cloudflare. `tsconfig.json` extiende la configuración estricta de Astro y añade los tipos de Cloudflare Workers.
 
 ## Renderizado y despliegue
 
-La salida general es estática (`output: "static"`). Astro genera `/index.html` y los assets del cliente durante `pnpm build`. `src/pages/api/contact.ts` es una excepción SSR mediante `prerender = false` y se ejecuta como Pages Function en Cloudflare.
+La salida general es estática (`output: "static"`). Astro 7 genera `/index.html`, los assets del cliente y el Worker en `.cloudflare/output/` durante `pnpm build`. `src/pages/api/contact.ts` es una excepción SSR mediante `prerender = false` y se ejecuta en Cloudflare Workers.
+
+El adaptador usa `imageService: 'compile'`: las imágenes se optimizan al compilar y no hace falta el binding `IMAGES`. También declara un KV `SESSION` por defecto, aunque el sitio no usa sesiones.
 
 Cloudflare usa el runtime V8/workerd. Por eso el envío de correo se realiza con `fetch` hacia Resend y no con conexiones SMTP directas.
 
@@ -54,11 +56,11 @@ CONTACT_TO=
 EMAIL_DRY_RUN=false
 ```
 
-Las variables se leen desde `locals.runtime.env` en Cloudflare y desde `import.meta.env`/`process.env` en desarrollo. `.env` y `.dev.vars` están excluidos de Git. Nunca pongas secretos en Astro props, scripts del cliente o respuestas públicas.
+El endpoint lee cada variable desde `env` de `cloudflare:workers` y, si no existe, desde `import.meta.env`. En local se leen desde `.env`. `.dev.vars` no funciona con la configuración actual: el adaptador solo carga de ahí los secretos declarados en un `cloudflare.config.ts`, que este proyecto no tiene. `.env` y `.dev.vars` están excluidos de Git. Nunca pongas secretos en Astro props, scripts del cliente o respuestas públicas.
 
 ## Decisiones y límites actuales
 
 - No hay base de datos ni persistencia de formularios.
 - No hay autenticación ni panel administrativo.
 - La protección anti-spam (por ejemplo Turnstile o rate limiting) aún no está integrada.
-- `nodemailer` permanece declarado como dependencia histórica, pero no forma parte del flujo actual y debe retirarse cuando se confirme que no existe uso externo.
+- El despliegue en Cloudflare Workers con el adaptador 15 aún no está probado.

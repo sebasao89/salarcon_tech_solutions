@@ -1,9 +1,9 @@
-# Salarcon Tech Solutions – Frontend (Astro 5 + TailwindCSS 4)
+# Salarcon Tech Solutions – Frontend (Astro 7 + TailwindCSS 4)
 
-Proyecto frontend construido con Astro 5 y TailwindCSS 4, con fuentes personalizadas, paleta de colores extendida y animaciones sutiles de entrada y revelado por scroll. Todo el diseño es responsive, mobile-first y accesible.
+Proyecto frontend construido con Astro 7 y TailwindCSS 4, con fuentes personalizadas, paleta de colores extendida y animaciones sutiles de entrada y revelado por scroll. Todo el diseño es responsive, mobile-first y accesible.
 
 **Stack**
-- Astro `^5.x`
+- Astro `^7.x`
 - TailwindCSS `^4.x`
 - Vite (por Astro)
 - Gestor de paquetes: **pnpm** `^11.x`
@@ -37,15 +37,15 @@ Proyecto frontend construido con Astro 5 y TailwindCSS 4, con fuentes personaliz
 │   │   ├── services.astro
 │   │   ├── portfolio.astro
 │   │   ├── contact.astro
+│   │   ├── back-to-top.astro
 │   │   └── copyright.astro
 │   ├── layouts/
 │   │   └── main.layout.astro
 │   ├── pages/
+│   │   ├── api/contact.ts
 │   │   └── index.astro
 │   └── styles/
 │       └── global.css
-├── .vscode/
-│   └── settings.json
 ├── pnpm-workspace.yaml
 ├── pnpm-lock.yaml
 ├── package.json
@@ -98,6 +98,7 @@ Accesibilidad:
 - Desarrollo: `pnpm dev` (abre `http://localhost:4321`)
 - Build: `pnpm build`
 - Preview del build: `pnpm preview`
+- Diagnóstico de tipos: `pnpm astro check`
 
 ## Buenas prácticas
 
@@ -116,6 +117,7 @@ Accesibilidad:
 
 - Copia `.env.example` a `.env` y rellena los valores requeridos.
 - `.env` está ignorado por Git para evitar subir credenciales.
+- En local se leen desde `.env`. `.dev.vars` no funciona con la configuración actual: el adaptador solo carga de ahí los secretos declarados en un `cloudflare.config.ts`, que este proyecto no tiene.
 - El endpoint de contacto usa Resend mediante HTTP:
   - `RESEND_API_KEY`: clave secreta de Resend.
   - `RESEND_FROM`: remitente verificado (por defecto `onboarding@resend.dev`).
@@ -134,25 +136,19 @@ Accesibilidad:
 - El modo `EMAIL_DRY_RUN=true` permite probar validaciones sin consumir el proveedor.
 - Resend es compatible con Cloudflare Workers porque no requiere sockets SMTP.
 
-### Cloudflare Pages
-- Framework preset: Astro
+### Cloudflare Workers
+- `@astrojs/cloudflare` 15 despliega en Workers y ya no admite Cloudflare Pages. Si el proyecto sigue en Pages, hay que migrarlo: [guía de despliegue de Astro](https://docs.astro.build/en/guides/deploy/cloudflare/).
 - Build command: `pnpm build`
-- Output directory: `dist`
-- Node Version: `20`
-- Node Version: `20` (o superior)
-- Pages Functions habilitadas.
-- Variables de entorno (en Pages > Settings > Environment Variables):
-  - `PNPM_VERSION`: `11` (o la versión correspondiente instalada)
-  - `RESEND_API_KEY`: clave secreta de API de Resend
-  - `RESEND_FROM`: remitente verificado
-  - `CONTACT_TO`: buzón receptor de mensajes
-  - `EMAIL_DRY_RUN`: `false` en producción
+- Salida: `.cloudflare/output/` (ya no se genera `dist/`)
+- Node: `22.23.4` o superior
+- Variables del Worker: `RESEND_API_KEY` (como secreto), `RESEND_FROM`, `CONTACT_TO` y `EMAIL_DRY_RUN=false`.
+- Pendiente: este despliegue aún no se ha probado. Comprueba también que el Worker recibe las variables.
 
 Nota: Cloudflare Workers no soporta conexiones SMTP directas. No uses `nodemailer` en el flujo de producción.
 
 ## Seguridad
 
-- `.gitignore` bloquea `.env`, `.wrangler/` y archivos de claves (`*.pem`, `*.key`, `*.crt`).
+- `.gitignore` bloquea `.env`, `.wrangler/`, `.cloudflare/` y archivos de claves (`*.pem`, `*.key`, `*.crt`).
 - El endpoint de contacto incluye validación/sanitización de inputs y limita logs sensibles.
 - No exponer credenciales en logs, commits o en el cliente.
 - Recomendada protección anti‑spam con Cloudflare Turnstile en el formulario.

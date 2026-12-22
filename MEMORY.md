@@ -11,9 +11,8 @@
 
 ## Pendientes
 
-- Revisar el despliegue en Cloudflare: el adaptador 15 apunta a Workers y ya no genera `dist/`.
+- Migrar el despliegue a Cloudflare Workers: el adaptador 15 no admite Pages ni genera `dist/`. Confirmar que el Worker recibe las variables.
 - Probar un envío real del formulario tras la migración.
-- Actualizar `AGENTS.md`, `DESIGN.md` y `README.md`: aún describen Astro 5, `locals.runtime.env` y `nodemailer`.
 - Considerar Turnstile o rate limiting para el formulario público.
 
 ## Regla de mantenimiento
